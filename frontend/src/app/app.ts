@@ -266,8 +266,12 @@ export class App implements OnInit, OnDestroy {
 
   isTaskBlocked(task: Task): boolean {
     if (task.status === 'completed') return false;
-    if (typeof task.is_blocked === 'boolean') return task.is_blocked;
-    return (task.dependencies || []).some(dep => dep.status !== 'completed');
+
+    if (Array.isArray(task.dependencies) && task.dependencies.length > 0) {
+      return task.dependencies.some(dep => dep.status !== 'completed');
+    }
+
+    return task.is_blocked === true;
   }
 
   incompleteDependencies(task: Task) {
@@ -1121,6 +1125,11 @@ this.taskService.updateTask(task.id, {
     const updatedStatus: TaskStatus =
       task.status === 'pending' ? 'completed' : 'pending';
 
+    if (updatedStatus === 'completed' && this.isTaskBlocked(task)) {
+      this.errorMessage.set('Complete prerequisite tasks before completing this task.');
+      return;
+    }
+
     const previousTask: Task = { ...task };
     const optimisticTask: Task = { ...task, status: updatedStatus };
 
@@ -1137,6 +1146,7 @@ this.taskService.updateTask(task.id, {
         };
 
         this.updateTaskInView(savedTask);
+        this.loadTasks();
         this.checkDueTasks();
       },
       error: error => {

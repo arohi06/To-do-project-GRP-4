@@ -529,6 +529,20 @@ main {
   cursor: pointer;
 }
 
+.task-lock-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  margin: 3px 0 0;
+  color: #64748b;
+  font-size: 16px;
+  line-height: 1;
+  cursor: not-allowed;
+}
+
 .task-content {
   flex: 1;
   min-width: 0;
@@ -2132,6 +2146,36 @@ body.dark app-ai-priority div {
   font-weight: 600;
 }
 
+.dependency-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+
+  .simple-subtask-row {
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 10px;
+    cursor: default;
+
+    > span {
+      min-width: 0;
+      flex: 1;
+    }
+
+    small {
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+    }
+
+    button {
+      flex-shrink: 0;
+    }
+  }
+}
 .simple-subtask-row {
   display: flex;
   align-items: flex-start;
@@ -2163,7 +2207,37 @@ body.dark app-ai-priority div {
   padding-top: 8px;
   border-top: 1px solid #e5e7eb;
 
+  .dependency-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+
   .simple-subtask-row {
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 10px;
+    cursor: default;
+
+    > span {
+      min-width: 0;
+      flex: 1;
+    }
+
+    small {
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+    }
+
+    button {
+      flex-shrink: 0;
+    }
+  }
+}
+.simple-subtask-row {
     padding: 5px 0;
     font-size: 13px;
   }
@@ -2172,7 +2246,37 @@ body.dark app-ai-priority div {
 .task-details-subtask-list {
   margin-top: 12px;
 
+  .dependency-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+
   .simple-subtask-row {
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 10px;
+    cursor: default;
+
+    > span {
+      min-width: 0;
+      flex: 1;
+    }
+
+    small {
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+    }
+
+    button {
+      flex-shrink: 0;
+    }
+  }
+}
+.simple-subtask-row {
     border-bottom: 1px solid #e5e7eb;
   }
 }

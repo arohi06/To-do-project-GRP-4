@@ -349,10 +349,17 @@
           (keydown.enter)="openTaskDetails(task)" tabindex="0" role="button"
           [attr.aria-label]="'View details for ' + task.title">
 
-          <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [attr.aria-label]="'Mark ' + task.title + ' as ' +
-            (task.status === 'completed' ? 'pending' : 'completed')" (click)="$event.stopPropagation()"
-            (change)="toggleStatus(task)">
-
+          <ng-container *ngIf="isTaskBlocked(task); else dashboardTaskCheckbox">
+            <span class="task-lock-indicator" role="img"
+              aria-label="Blocked by prerequisite tasks"
+              title="Complete prerequisite tasks to unlock">&#128272;</span>
+          </ng-container>
+          <ng-template #dashboardTaskCheckbox>
+            <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'"
+              [attr.aria-label]="'Mark ' + task.title + ' as ' +
+                (task.status === 'completed' ? 'pending' : 'completed')" (click)="$event.stopPropagation()"
+              (change)="toggleStatus(task)">
+          </ng-template>
           <div class="dashboard-task-content">
             <h3 [class.completed-title]="task.status === 'completed'">
               {{ task.title }}
@@ -743,6 +750,12 @@
           <option value="completed">Completed</option>
         </select>
 
+        <select class="form-select" aria-label="Filter by readiness" [ngModel]="filterReadiness()"
+          (ngModelChange)="filterReadiness.set($event)">
+          <option value="all">All Readiness</option>
+          <option value="ready">Ready Only</option>
+          <option value="blocked">Blocked Only</option>
+        </select>
         <select class="form-select" aria-label="Filter by priority" [ngModel]="filterPriority()"
           (ngModelChange)="filterPriority.set($event)">
           <option value="all">All Priorities</option>
@@ -775,9 +788,17 @@
         (click)="openTaskDetails(task)" (keydown.enter)="openTaskDetails(task)" tabindex="0" role="button"
         [attr.aria-label]="'View details for ' + task.title">
 
-        <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'" [attr.aria-label]="'Mark ' + task.title + ' as ' +
-          (task.status === 'completed' ? 'pending' : 'completed')" (click)="$event.stopPropagation()"
-          (change)="toggleStatus(task)">
+        <ng-container *ngIf="isTaskBlocked(task); else taskListCheckbox">
+          <span class="task-lock-indicator" role="img"
+            aria-label="Blocked by prerequisite tasks"
+            title="Complete prerequisite tasks to unlock">&#128272;</span>
+        </ng-container>
+        <ng-template #taskListCheckbox>
+          <input type="checkbox" class="task-checkbox" [checked]="task.status === 'completed'"
+            [attr.aria-label]="'Mark ' + task.title + ' as ' +
+              (task.status === 'completed' ? 'pending' : 'completed')" (click)="$event.stopPropagation()"
+            (change)="toggleStatus(task)">
+        </ng-template>
 
         <div class="task-content">
           <h3 class="task-title" [class.completed-title]="task.status === 'completed'">
@@ -814,6 +835,13 @@
 
             <span class="badge badge-status-{{ task.status }}">
               {{ task.status | titlecase }}
+            </span>
+            <span class="badge badge-status-blocked" *ngIf="isTaskBlocked(task)">
+              Blocked
+            </span>
+
+            <span class="badge badge-status-completed" *ngIf="task.status === 'pending' && !isTaskBlocked(task) && task.dependencies?.length">
+              Ready
             </span>
 
             <span class="task-due-date" *ngIf="task.due_date">
@@ -910,6 +938,46 @@
             </span>
           </div>
 
+          <!-- TASK DEPENDENCY DETAILS -->
+          <section class="task-details-section" *ngIf="task.dependencies?.length">
+            <h3>Waiting For</h3>
+
+            <p class="form-hint" *ngIf="isTaskBlocked(task)">
+              This task is blocked until all prerequisite tasks are completed.
+            </p>
+
+            <div class="dependency-options">
+              <div class="simple-subtask-row" *ngFor="let dependency of task.dependencies">
+                <span>
+                  {{ dependency.title }}
+                  <small>({{ dependency.status | titlecase }})</small>
+                </span>
+                <button type="button" class="btn btn-sm btn-secondary"
+                  (click)="removePrerequisite(task, dependency.id, $event)">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="task-details-section" *ngIf="task.dependents?.length">
+            <h3>Blocks</h3>
+            <p class="form-hint">These tasks are waiting for this task to be completed.</p>
+
+            <div class="dependency-options">
+              <div class="simple-subtask-row" *ngFor="let dependent of task.dependents">
+                <span>
+                  {{ dependent.title }}
+                  <small>({{ dependent.status | titlecase }})</small>
+                </span>
+                <button type="button" class="btn btn-sm btn-secondary"
+                  (click)="removeDependent(task, dependent.id, $event)">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </section>
+
           <!-- PROGRESS -->
           <div class="subtask-progress-track" role="progressbar" [attr.aria-valuenow]="getSubtaskProgress(task)"
             aria-valuemin="0" aria-valuemax="100" aria-label="Subtask completion progress">
@@ -935,7 +1003,7 @@
         </section>
 
         <!-- EMPTY DETAILS -->
-        <p class="task-details-empty" *ngIf="!task.description && !task.subtasks?.length">
+        <p class="task-details-empty" *ngIf="!task.description && !task.subtasks?.length && !task.dependencies?.length && !task.dependents?.length">
           No description or subtasks have been added to this task.
         </p>
 
@@ -1212,6 +1280,24 @@
                 {{ user.is_active ? '' : '- Inactive' }}
               </option>
             </select>
+          </div>
+
+          <!-- TASK DEPENDENCIES -->
+          <div class="form-group" *ngIf="availableDependencyOptions().length">
+            <label class="form-label">Depends On</label>
+            <p class="form-hint">Select tasks that must be completed before this task can be completed.</p>
+
+            <div class="dependency-options">
+              <label class="simple-subtask-row" *ngFor="let option of availableDependencyOptions()">
+                <input type="checkbox"
+                  [checked]="isDependencySelected(option.id!)"
+                  (change)="toggleDependencySelection(option.id!)">
+                <span>
+                  {{ option.title }}
+                  <small *ngIf="option.status === 'completed'"> (Completed)</small>
+                </span>
+              </label>
+            </div>
           </div>
 
           <!-- PRIORITY AND STATUS -->
